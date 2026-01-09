@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chicks N Drip POS</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, sans-serif; background: #f4f4f4; margin:0; padding:10px; display:flex; justify-content:center; }
+.container { width:100%; max-width:480px; background:#fff; padding:15px; border-radius:15px; }
+h1 { text-align:center; font-size:24px; margin-bottom:10px; }
+label { font-weight:bold; display:block; margin-top:12px; }
+select { width:100%; padding:12px; margin-top:5px; border-radius:8px; border:1px solid #ccc; font-size:16px; }
+.flavors { margin-top:15px; padding:10px; border-radius:8px; background:#fafafa; }
+.flavor-row { display:flex; justify-content:space-between; align-items:center; background:#f2f2f2; padding:10px; margin-bottom:5px; border-radius:8px; }
+.btn-qty { width:35px; height:35px; border:none; border-radius:50%; background:#ddd; font-size:18px; font-weight:bold; }
+#addCartBtn { width:100%; padding:15px; background:#ff9800; color:#fff; border:none; border-radius:10px; font-size:18px; font-weight:bold; margin-top:15px; }
+.cart-item { background:#fff9f0; padding:12px; margin-top:10px; border-left:5px solid #ff9800; border-radius:5px; font-size:14px; }
+.total { font-size:22px; font-weight:bold; text-align:center; margin-top:15px; color:#333; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🍗 Chicks N Drip POS</h1>
+
+<label>Select Category:</label>
+<select id="categorySelect">
+<option value="" disabled selected>-- Choose Category --</option>
+<option value="solo">Premium Chicks Solo</option>
+<option value="box">Premium Chicks Box</option>
+<option value="hb-regular">Honey Butter – Regular</option>
+<option value="hb-boneless">Honey Butter – Boneless</option>
+<option value="boneless">Premium Boneless Solo</option>
+<option value="bonelessbox">Premium Boneless Box</option>
+<option value="poppers">Premium Chicks Poppers</option>
+</select>
+
+<label>Select Item:</label>
+<select id="itemSelect">
+<option value="" disabled selected>-- Choose Item --</option>
+</select>
+
+<div id="flavorContainer" class="flavors"></div>
+
+<button id="addCartBtn">Add to Cart</button>
+
+<hr>
+<h3>🛒 Cart</h3>
+<div id="cartItems"></div>
+<div id="totalAmount" class="total">Total: ₱0</div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", ()=>{
+const categorySelect=document.getElementById("categorySelect");
+const itemSelect=document.getElementById("itemSelect");
+const flavorContainer=document.getElementById("flavorContainer");
+const cartItems=document.getElementById("cartItems");
+const totalAmount=document.getElementById("totalAmount");
+const addCartBtn=document.getElementById("addCartBtn");
+
+const flavorsList=["Teriyaki","Buffalo","Soy Garlic","Honey Butter","Barbecue","Cheese","Original"];
+const hbFlavorsList=["Snow Cheese","Garlic Parmesan"];
+
+const menu={
+solo:[{name:"Premium Solo 1 PC",pcs:1,price:79},{name:"Premium Solo 2 PCS",pcs:2,price:139},{name:"Premium Solo 3 PCS",pcs:3,price:189}],
+box:[{name:"Premium Box 4 PCS",pcs:4,price:249},{name:"Premium Box 6 PCS",pcs:6,price:349},{name:"Premium Box 8 PCS",pcs:8,price:479}],
+"hb-regular":[{name:"HB Regular 1 PC",pcs:1,price:109},{name:"HB Regular 2 PCS",pcs:2,price:189},{name:"HB Regular 3 PCS",pcs:3,price:259},{name:"HB Regular 4 PCS",pcs:4,price:339},{name:"HB Regular 6 PCS",pcs:6,price:469},{name:"HB Regular 8 PCS",pcs:8,price:629}],
+"hb-boneless":[{name:"HB Boneless 1 PC",pcs:1,price:129},{name:"HB Boneless 2 PCS",pcs:2,price:229},{name:"HB Boneless 3 PCS",pcs:3,price:319},{name:"HB Boneless 4 PCS",pcs:4,price:419},{name:"HB Boneless 6 PCS",pcs:6,price:579},{name:"HB Boneless 8 PCS",pcs:8,price:769}],
+boneless:[{name:"Premium Boneless Solo 1 PC",pcs:1,price:99},{name:"Premium Boneless Solo 2 PCS",pcs:2,price:169},{name:"Premium Boneless Solo 3 PCS",pcs:3,price:229}],
+bonelessbox:[{name:"Premium Boneless Box 4 PCS",pcs:4,price:289},{name:"Premium Boneless Box 6 PCS",pcs:6,price:389},{name:"Premium Boneless Box 8 PCS",pcs:8,price:519}],
+poppers:[{name:"Poppers 15 PCS",pcs:1,price:149},{name:"Poppers 30 PCS",pcs:2,price:289},{name:"Poppers 45 PCS",pcs:3,price:429}]
+};
+
+let cart=[];
+
+// STEP 1: Populate items
+categorySelect.addEventListener("change",()=>{
+const cat=categorySelect.value;
+itemSelect.innerHTML="";
+const defaultOption=document.createElement("option");
+defaultOption.value="";
+defaultOption.text="-- Choose Item --";
+defaultOption.disabled=true;
+defaultOption.selected=true;
+itemSelect.appendChild(defaultOption);
+flavorContainer.innerHTML="";
+if(!cat) return;
+setTimeout(()=>{
+menu[cat].forEach((item,index)=>{
+const opt=document.createElement("option");
+opt.value=`${cat}|${index}`;
+opt.text=`${item.name} - ₱${item.price}`;
+itemSelect.appendChild(opt);
+});
+},50);
+});
+
+// STEP 2: Show flavors
+itemSelect.addEventListener("change",()=>{
+flavorContainer.innerHTML="";
+const val=itemSelect.value;
+if(!val) return;
+const [cat,idx]=val.split("|");
+const item=menu[cat][idx];
+const choices=cat.includes("hb")?hbFlavorsList:flavorsList;
+const title=document.createElement("h4");
+title.innerText=`Select ${item.pcs} Flavor(s):`;
+flavorContainer.appendChild(title);
+choices.forEach(f=>{
+const row=document.createElement("div");
+row.className="flavor-row";
+row.innerHTML=`<span>${f}</span>
+<div>
+<button type="button" class="btn-qty" onclick="updateFlavor('${f}',-1,${item.pcs})">-</button>
+<span id="qty-${f}" style="margin:0 10px;font-weight:bold;">0</span>
+<button type="button" class="btn-qty" onclick="updateFlavor('${f}',1,${item.pcs})">+</button>
+</div>`;
+flavorContainer.appendChild(row);
+});
+});
+
+// STEP 3: Flavor counters
+window.updateFlavor=(flavor,change,max)=>{
+const allQtys=flavorContainer.querySelectorAll("[id^='qty-']");
+let total=0;
+allQtys.forEach(s=>total+=parseInt(s.innerText));
+const target=document.getElementById(`qty-${flavor}`);
+let val=parseInt(target.innerText);
+if(change===1&&total<max) target.innerText=val+1;
+else if(change===-1&&val>0) target.innerText=val-1;
+};
+
+// STEP 4: Add to cart
+addCartBtn.addEventListener("click",()=>{
+const val=itemSelect.value;
+if(!val) return alert("Select an item first!");
+const [cat,idx]=val.split("|");
+const item=menu[cat][idx];
+let selectedFlavors=[];
+flavorContainer.querySelectorAll("[id^='qty-']").forEach(s=>{
+const count=parseInt(s.innerText);
+const fName=s.id.replace("qty-","");
+for(let i=0;i<count;i++) selectedFlavors.push(fName);
+});
+if(selectedFlavors.length!==item.pcs) return alert(`Please select exactly ${item.pcs} flavor(s).`);
+cart.push({display:`${item.name} (${selectedFlavors.join(", ")})`,price:item.price});
+renderCart();
+itemSelect.selectedIndex=0;
+flavorContainer.innerHTML="";
+});
+
+function renderCart(){
+cartItems.innerHTML="";
+let total=0;
+cart.forEach(c=>{
+total+=c.price;
+const div=document.createElement("div");
+div.className="cart-item";
+div.innerHTML=`<b>${c.display}</b><br>₱${c.price}`;
+cartItems.appendChild(div);
+});
+totalAmount.innerText="Total: ₱"+total;
+}
+});
+</script>
+</body>
+</html>
